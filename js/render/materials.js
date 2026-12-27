@@ -61,7 +61,7 @@ if (texA.g > texA.r * 1.08 && texA.g > texA.b * 1.15) {
   normal = normalize(mat3(viewMatrix) * normalize(wn + wt * nm.x + wb * nm.y));
 }`)
     .replace('#include <aomap_fragment>', /* glsl */`
-float skyL = pow(vLit.x, 1.6), ao = vLit.z;
+float skyL = max(pow(vLit.x, 1.6), uVision * .7), ao = vLit.z;
 // só o que toca a água absorve luz: buracos e cavernas secas abaixo do nível do lago não ficam azuis
 float under = max(0., uWaterY - vWPos.y) * vLit.w;
 vec3 absorb = exp(-under * WATER_K * .9);
@@ -124,7 +124,7 @@ export function entityMaterial(opts, light = defaultLight, extra) {
   withAtmosphere(m, sh => {
     sh.uniforms.uLit = light; sh.uniforms.uLamp = lampColor;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLit; uniform vec3 uLamp;')
-      .replace('#include <aomap_fragment>', `float sk = uLit.x * uLit.x, dl = smoothstep(.1, .55, uLit.x) * cloudShadow(vWPos.xz);
+      .replace('#include <aomap_fragment>', `float sk = max(uLit.x * uLit.x, uVision * .7), dl = smoothstep(.1, .55, uLit.x) * cloudShadow(vWPos.xz);
         vec3 absorb = exp(-max(0., uWaterY - vWPos.y) * uLit.z * WATER_K * .9);
         reflectedLight.directDiffuse *= dl * absorb; reflectedLight.directSpecular *= dl;
         reflectedLight.indirectDiffuse *= (sk * .97 + .03) * absorb; reflectedLight.indirectSpecular *= sk;

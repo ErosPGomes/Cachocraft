@@ -56,7 +56,8 @@ Gráficos, distância de visão e sensibilidade ficam no botão `?`. No modo aut
 - **Árvores**: corte a base do tronco e a árvore inteira cai. Areia e cascalho sem apoio também caem.
 - **Ossos**: quanto mais fundo, mais fósseis de osso na pedra. Cavernas são um atalho.
 - **Noite**: saem carrapatos gigantes que pulam atrás de você e do cachorro, mas eles fogem da luz. A casinha e as **lanternas** são zonas seguras; dormir no tapete de pelo passa a noite.
-- **Objetivos**: dez metas curtas apresentam o jogo e dão ossinhos.
+- **Kits de poder**: aparecem no campo, marcados por um facho de luz. Vão para o inventário e você usa quando quiser (clique direito): **voo** (45 s), **super força** (60 s), **cura** (20 s, para você e o cachorro) e **visão noturna** (120 s).
+- **Objetivos**: onze metas curtas apresentam o jogo e dão ossinhos.
 - **Skins**: no guarda-roupa, escolha jogar como **cachorro** ou como **humano** (tutora, tutor de boné, passeador, veterinária, jardineiro).
 
 Os controles da versão 2D estão na própria tela de `classico/`.
@@ -114,6 +115,7 @@ js/scene.js           WebGL, câmera e qualidade
 js/input.js           teclado, mouse e toque
 js/interact.js        câmera, mira, cavar, colocar, usar
 js/goals.js           objetivos
+js/powers.js          poderes temporários dos kits
 js/world/             mundo infinito
   blocks.js             registro de blocos (ids são gravados nos saves: só acrescente no fim)
   worldgen.js           relevo, lago, biomas, cavernas, árvores e construções
@@ -122,7 +124,7 @@ js/world/             mundo infinito
   world.js              carrega/descarta pedaços, edição, raycast e física
   storage.js            salva só os blocos alterados, por pedaço
 js/render/            texturas procedurais, céu, água, materiais, partículas e pós-processamento
-js/models/            cachorro, humano e itens (malhas geradas por SDF)
+js/models/            cachorro e humano em blocos, itens, peixes e patos
 js/entities/          jogador, Paçoca, carrapatos, peixes, patos e itens soltos
 js/ui/                HUD, barra, janelas e chat
 js/shared/            matemática, estado salvo, inventário, catálogos e som

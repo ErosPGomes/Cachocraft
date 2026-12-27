@@ -4,7 +4,6 @@ import { createPipeline, QUALITY } from './render/pipeline.js';
 import { initSky } from './render/sky.js';
 import { initEffects } from './render/effects.js';
 import * as World from './world/world.js';
-import { setFurQuality } from './models/dog.js';
 import { save } from './shared/state.js';
 
 const $ = s => document.querySelector(s);
@@ -28,7 +27,6 @@ function apply() {
   World.setGrassDistance(q.grass);
   World.setRadius(save.settings.view || q.radius, q.far);
 }
-setFurQuality(touchMode || save.settings.quality === 'baixa' ? 6 : 12);
 applyQuality();
 // No modo automático, desce um degrau se a média ficar abaixo de ~34 fps por 4 s. Nunca sobe sozinho: evita oscilar.
 let slow = 0;

@@ -19,6 +19,7 @@ import { $, toast, logMsg, updateHud, refreshNames, setText } from './ui/hud.js'
 import { inventory, hotbar, select, onInventory } from './ui/hotbar.js';
 import { modalOpen, openInventory, openWardrobe, closeModals, initPanels } from './ui/panels.js';
 import { chat, openChat, initChat, chatKey, sendChat } from './ui/chat.js';
+import { powers, updatePowers, usePower } from './powers.js';
 import { achieve, refreshGoal } from './goals.js';
 
 const { player } = Player;
@@ -90,6 +91,7 @@ function sleepTick(dt) {
 let saveT = 5, slowT = 0, camp = null, biome = 'Campo', lakeNear = 0, booted = false;
 function update(dt) {
   game.time += dt;
+  updatePowers(dt);
   Player.updatePlayer(dt);
   updateDog(dt);
   updateTicks(dt, game.time);
@@ -145,7 +147,7 @@ function frame(now) {
 }
 function boot() {
   booted = true;
-  teleportDogNear(player); seedItems(); Player.buildPlayerModel(); refreshNames(); refreshGoal(); select(0, false);
+  teleportDogNear(player); seedItems(!save.goals.includes('poder')); Player.buildPlayerModel(); refreshNames(); refreshGoal(); select(0, false);
   if (World.boxHits(player.x, player.y, player.z, player.hw, player.h)) player.y = World.topSolid(Math.floor(player.x), Math.floor(player.z)) + 1;
   if (World.migrated) toast('Seu mundo antigo foi trazido para o novo mundo infinito. O save original continua guardado.', 'good', 8000);
   logMsg('sys', `${dogName()} está te esperando! Aperte T ou Enter para conversar: "oi", "senta", "busca" ou "posso te dar chocolate?"`);
@@ -156,6 +158,6 @@ requestAnimationFrame(frame);
 onInventory(() => { if (booted) Act.refreshHand(); });
 
 // Ganchos de depuração e dos testes automatizados.
-window.__cachocraft = { World, player, dog, save, input, view, camera, renderer, scene, items, ticks, inventory, hotbar, select, sendChat, spawnItem, day, lakeLife, Act, applyQuality, sleep, Sfx, game,
+window.__cachocraft = { World, player, dog, save, input, view, camera, renderer, scene, items, ticks, inventory, hotbar, select, sendChat, spawnItem, day, lakeLife, Act, applyQuality, sleep, Sfx, game, powers, usePower,
   get ready() { return booted && World.ready(player.x, player.z); },
   step(n = 60, dt = 1 / 60) { for (let i = 0; i < n; i++) { World.stream(player.x, player.z); update(dt); updateSky(dt, save, player, camera, 1); Player.syncPlayer(dt); syncDog(dt); } } };

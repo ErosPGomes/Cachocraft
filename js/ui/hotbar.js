@@ -1,7 +1,7 @@
 // Barra de itens e o inventário do jogador (instância única, com o DOM observando as mudanças).
 import { save } from '../shared/state.js';
 import { createInventory, INV_SIZE, HOTBAR } from '../shared/inventory.js';
-import { isEdible } from '../shared/data.js';
+import { ITEMS, isEdible } from '../shared/data.js';
 import { itemIcon, itemName, isBlockKey } from '../models/items.js';
 import { $ } from './hud.js';
 
@@ -35,7 +35,7 @@ export function renderHotbar(label) {
   }));
   if (!label) return;
   const key = hotbar.key, l = $('#heldLabel');
-  l.textContent = !key ? '' : itemName(key) + (isEdible(key) ? ' · segure clique dir. para comer · Q joga' : isBlockKey(key) ? ' · clique dir. coloca' : key === 'jarra' ? ' · segure clique dir. para beber · mire no potinho' : ' · clique dir. joga');
+  l.textContent = !key ? '' : itemName(key) + (isEdible(key) ? ' · segure clique dir. para comer · Q joga' : isBlockKey(key) ? ' · clique dir. coloca' : ITEMS[key]?.power ? ' · clique dir. usa o poder' : key === 'jarra' ? ' · segure clique dir. para beber · mire no potinho' : ' · clique dir. joga');
   l.classList.toggle('show', !!key);
   clearTimeout(timer); timer = setTimeout(() => l.classList.remove('show'), 2500);
 }

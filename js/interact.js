@@ -20,6 +20,7 @@ import { Sfx } from './shared/audio.js';
 import { burst } from './render/effects.js';
 import { day } from './render/sky.js';
 import { achieve } from './goals.js';
+import { powers, usePower } from './powers.js';
 
 // ---------- câmera ----------
 const CAM_NAMES = ['Primeira pessoa', 'Terceira pessoa (atrás)', 'Terceira pessoa (frente)'], CAM_DIST = 4.2;
@@ -35,7 +36,7 @@ export function updateCamera(dt) {
   const wantFov = 70 + (p.sprinting && speed > 5 ? 7 : 0);
   if (Math.abs(fov - wantFov) > .05) { fov = lerp(fov, wantFov, 1 - Math.exp(-dt * 8)); camera.fov = fov; camera.updateProjectionMatrix(); }
   if (view.mode === 0) {
-    const fwd = isHuman() ? .06 : .3;
+    const fwd = isHuman() ? .06 : .42;
     if (p.onGround) bobT += dt * speed * 1.7;
     camera.position.set(p.x + Math.sin(view.yaw) * fwd, camY + eyeH() + Math.sin(bobT * 2) * Math.min(.03, speed * .006), p.z + Math.cos(view.yaw) * fwd);
     camera.lookAt(lookAt.copy(camera.position).add(dir));
@@ -165,7 +166,7 @@ export function mineTick(dt) {
   const ring = $('#mineRing'), show = p => { ring.style.opacity = p === null ? 0 : 1; if (p !== null) ring.style.setProperty('--p', `${Math.min(1, p) * 360}deg`); };
   hitCd -= dt; crack.visible = false;
   if (input.mouseDown && foe && player.downT <= 0) {
-    if (hitCd <= 0) { hitCd = .4; player.swingT = .25; hitTick(foe.tick); }
+    if (hitCd <= 0) { hitCd = .4; player.swingT = .25; hitTick(foe.tick, player, powers.forca > 0 ? 9 : 1); }
     mining = null; return show(null);
   }
   if (player.eating) return show(player.eating.p);
@@ -174,7 +175,7 @@ export function mineTick(dt) {
   const def = BLOCKS[aim.b];
   if (aim.y <= 0 || def.hard >= 99) return show(null);
   if (!mining || mining.x !== aim.x || mining.y !== aim.y || mining.z !== aim.z) mining = { x: aim.x, y: aim.y, z: aim.z, p: 0, t: 0 };
-  mining.p += dt / Math.max(.05, def.hard) * (player.headUnder ? .45 : 1);
+  mining.p += dt / Math.max(.05, def.hard) * (player.headUnder ? .45 : 1) * (powers.forca > 0 ? 5 : 1);
   if ((mining.t -= dt) <= 0) { mining.t = .24; Sfx.dig(def.key); burst(aim.x + aim.n[0] * .5, aim.y + aim.n[1] * .5, aim.z + aim.n[2] * .5, aim.b, 2, .6); }
   crack.visible = !def.plant; crack.position.set(aim.x + .5, aim.y + .5, aim.z + .5); crack.material.opacity = mining.p * .38;
   show(mining.p);
@@ -218,8 +219,9 @@ export function useRight(sleep) {
   const key = hotbar.key;
   if (!key) return;
   if (isBlockKey(key)) return placeBlock(key);
+  if (ITEMS[key].power) { if (usePower(ITEMS[key].power)) inventory.take(hotbar.sel); return; }
   if (key === 'kit_casinha') return buildDoghouse();
-  if (key === 'graveto' || key === 'osso') return throwSelected(12);
+  if (key === 'graveto' || key === 'osso') return throwSelected(powers.forca > 0 ? 20 : 12);
   startEating();   // comida e água: segure o botão
 }
 export function startEating() { const key = hotbar.key; if (key && (isEdible(key) || key === 'jarra')) player.eating = { key, p: 0, t: 0 }; }

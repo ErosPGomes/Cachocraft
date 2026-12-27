@@ -1,20 +1,25 @@
 // Itens soltos no mundo: física simples, flutuação e reposição de comida e ossinhos em volta do jogador.
+import * as THREE from '../vendor/three.module.min.js';
 import { scene } from '../scene.js';
 import * as World from '../world/world.js';
 import { B, isSolid, isWater } from '../world/world.js';
 import { itemModel } from '../models/items.js';
 import { splash } from '../render/effects.js';
 import { Sfx } from '../shared/audio.js';
-import { SPAWN_WEIGHTS, isEdible } from '../shared/data.js';
+import { SPAWN_WEIGHTS, POWERS, ITEMS, isEdible } from '../shared/data.js';
 import { HOME, GROUND } from '../world/worldgen.js';
-import { rand } from '../shared/math.js';
+import { rand, pick } from '../shared/math.js';
 
 export const items = [];
+// facho de luz que mostra de longe onde há um kit
+const beamGeo = new THREE.CylinderGeometry(.07, .12, 9, 12, 1, true);
+const beacon = color => { const b = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .17, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); b.position.y = 4.5; return b; };
 const FLOATS = new Set(['graveto', 'maca', 'cenoura', 'folhas', 'tabuas', 'tronco', 'palha', 'petisco', 'racao']);
 
 export function spawnItem(key, x, y, z, extra) {
   const it = { key, n: 1, x, y, z, vx: 0, vy: 0, vz: 0, rest: false, floating: false, byPlayer: false, ignoreUntil: 0, pickDelay: 0, phase: Math.random() * 6, ...extra };
   it.mesh = itemModel(key);
+  if (ITEMS[key]?.power) it.mesh.add(beacon(POWERS[ITEMS[key].power].color));
   scene.add(it.mesh);
   items.push(it);
   return it;
@@ -41,11 +46,13 @@ function weightedFood() {
   for (const [id, w] of e) if ((r -= w) <= 0) return id;
   return e[0][0];
 }
-export function seedItems() {
+export function seedItems(firstKit) {
+  if (firstKit) spawnItem('kit_voar', HOME.x + 4.5, GROUND, HOME.z + 9.5);
   spawnItem('chocolate', HOME.x + 5.5, GROUND, HOME.z + 6.5);
   spawnItem('cenoura', HOME.x - 4.5, GROUND, HOME.z + 5.5);
 }
-let foodT = 1, coinT = 1;
+let foodT = 1, coinT = 1, kitT = 6;
+const isKit = it => !!ITEMS[it.key]?.power;
 export function updateItems(dt, time, player) {
   if ((foodT -= dt) <= 0) {
     const n = items.filter(i => isEdible(i.key)).length;
@@ -57,6 +64,11 @@ export function updateItems(dt, time, player) {
     coinT = n < 4 ? 1 : rand(6, 11);
     if (n < 8) { const p = surfaceSpot(player.x, player.z, 5, 28); if (p) spawnItem('coin', p.x, p.y, p.z, { wild: true }); }
   }
+  if ((kitT -= dt) <= 0) {   // no máximo 2 por perto, longe o bastante para valer a caminhada
+    kitT = rand(25, 45);
+    const p = items.filter(isKit).length < 2 && surfaceSpot(player.x, player.z, 16, 42);
+    if (p) spawnItem('kit_' + pick(Object.keys(POWERS)), p.x, p.y, p.z, { wild: true });
+  }
   for (const it of [...items]) {
     it.pickDelay -= dt;
     const far = Math.hypot(it.x - player.x, it.z - player.z);
@@ -64,7 +76,7 @@ export function updateItems(dt, time, player) {
     if (!World.loaded(it.x, it.z)) continue;
     step(it, dt);
     it.mesh.position.set(it.x, it.y + .16 + (it.floating ? Math.sin(time * 1.8 + it.phase) * .03 : it.rest ? Math.sin(time * 2 + it.phase) * .025 : 0), it.z);
-    if (it.key === 'coin' || !it.rest) it.mesh.rotation.y += dt * (it.rest ? 1.6 : 9);
+    if (it.key === 'coin' || isKit(it) || !it.rest) it.mesh.rotation.y += dt * (it.rest ? 1.6 : 9);
   }
 }
 function step(it, dt) {
