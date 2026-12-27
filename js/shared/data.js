@@ -1,21 +1,20 @@
-'use strict';
 // Catálogos do jogo: pelagens, coleiras, acessórios e itens do mundo.
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
-const COATS = {
-  caramelo: { name: 'Caramelo', price: 0, base: '#d9934a', belly: '#f3cf98', ear: '#b06f2c' },
-  pretinho: { name: 'Pretinho', price: 0, base: '#342c28', belly: '#55483f', ear: '#1f1916' },
-  golden:   { name: 'Golden', price: 10, base: '#efbf6f', belly: '#f9e0b0', ear: '#d69c45' },
-  dalmata:  { name: 'Dálmata', price: 15, base: '#f5f2ea', belly: '#ffffff', ear: '#262222', pattern: 'spots', patternColor: '#262222' },
-  husky:    { name: 'Husky', price: 20, base: '#7d8592', belly: '#f2f2f2', ear: '#565d69', pattern: 'mask', patternColor: '#f2f2f2', ears: 'up' },
-  beagle:   { name: 'Beagle', price: 20, base: '#f4eee2', belly: '#ffffff', ear: '#9a5a26', head: '#c27a3a', pattern: 'saddle', patternColor: '#2c2420' },
-  salsicha: { name: 'Salsicha', price: 25, base: '#7b3a1c', belly: '#a65a32', ear: '#5c2a12', long: 1.35, short: 0.55 },
-  pug:      { name: 'Pug', price: 30, base: '#e6cd9d', belly: '#f3e2c0', ear: '#2a2320', pattern: 'muzzle', patternColor: '#2a2320', short: 0.8, snout: 0.35 },
-  algodao:  { name: 'Algodão-doce', price: 45, base: '#f6b3d0', belly: '#fde3ef', ear: '#e98cb8' },
+export const COATS = {
+  caramelo: { name: 'Caramelo', price: 0, fur: .013, base: '#d9934a', belly: '#f3cf98', ear: '#b06f2c' },
+  pretinho: { name: 'Pretinho', price: 0, fur: .014, base: '#342c28', belly: '#55483f', ear: '#1f1916' },
+  golden:   { name: 'Golden', price: 10, fur: .034, base: '#efbf6f', belly: '#f9e0b0', ear: '#d69c45' },
+  dalmata:  { name: 'Dálmata', price: 15, fur: .008, base: '#f5f2ea', belly: '#ffffff', ear: '#262222', pattern: 'spots', patternColor: '#262222' },
+  husky:    { name: 'Husky', price: 20, fur: .03, base: '#7d8592', belly: '#f2f2f2', ear: '#565d69', pattern: 'mask', patternColor: '#f2f2f2', ears: 'up' },
+  beagle:   { name: 'Beagle', price: 20, fur: .01, base: '#f4eee2', belly: '#ffffff', ear: '#9a5a26', head: '#c27a3a', pattern: 'saddle', patternColor: '#2c2420' },
+  salsicha: { name: 'Salsicha', price: 25, fur: .009, base: '#7b3a1c', belly: '#a65a32', ear: '#5c2a12', long: 1.35, short: 0.55 },
+  pug:      { name: 'Pug', price: 30, fur: .008, base: '#e6cd9d', belly: '#f3e2c0', ear: '#2a2320', pattern: 'muzzle', patternColor: '#2a2320', short: 0.8, snout: 0.35 },
+  algodao:  { name: 'Algodão-doce', price: 45, fur: .05, base: '#f6b3d0', belly: '#fde3ef', ear: '#e98cb8' },
 };
 
-const COLLARS = {
+export const COLLARS = {
   vermelha: { name: 'Vermelha', price: 0, color: '#d23b3b' },
   azul:     { name: 'Azul', price: 0, color: '#2f7fd6' },
   verde:    { name: 'Verde', price: 5, color: '#3fa45a' },
@@ -26,7 +25,7 @@ const COLLARS = {
   arcoiris: { name: 'Arco-íris', price: 40, color: '#f06aa8', rainbow: true },
 };
 
-const ACCESSORIES = {
+export const ACCESSORIES = {
   nenhum:   { name: 'Nenhum', price: 0, icon: '—' },
   bandana:  { name: 'Bandana', price: 8, icon: '🧣' },
   laco:     { name: 'Laço', price: 10, icon: '🎀' },
@@ -37,10 +36,19 @@ const ACCESSORIES = {
   coroa:    { name: 'Coroa', price: 50, icon: '👑' },
 };
 
-const CATALOG = { coat: COATS, collar: COLLARS, acc: ACCESSORIES };
+export const HUMANS = {
+  tutora:     { name: 'Tutora', price: 0, skin: '#e0a988', hair: '#5a2a18', shirt: '#c4682c', pants: '#3d4a63', shoes: '#2a2320', hairStyle: 'long' },
+  tutor:      { name: 'Tutor de boné', price: 0, skin: '#b67a54', hair: '#1f1a17', shirt: '#3b7a4c', pants: '#4a3b2b', shoes: '#d8d6d0', cap: '#a83434' },
+  passeador:  { name: 'Passeador', price: 10, skin: '#e8b994', hair: '#a87830', shirt: '#6a4aa0', pants: '#2f3640', shoes: '#7a4a24' },
+  vet:        { name: 'Veterinária', price: 15, skin: '#7d4d32', hair: '#1f1511', shirt: '#eceae4', pants: '#3f8a87', shoes: '#eceae4', hairStyle: 'bun', coat: true },
+  jardineiro: { name: 'Jardineiro', price: 20, skin: '#5e3b28', hair: '#a8a49c', shirt: '#c9a93a', pants: '#4c6636', shoes: '#4a3626', straw: true },
+};
+
+export const BODIES = { cachorro: { name: 'Cachorro', price: 0, icon: '🐶' }, humano: { name: 'Humano', price: 0, icon: '🧑' } };
+export const CATALOG = { coat: COATS, collar: COLLARS, acc: ACCESSORIES, body: BODIES, human: HUMANS };
 
 // safe: comida boa pra cachorro. toxic: faz mal na vida real, então faz mal no jogo.
-const ITEMS = {
+export const ITEMS = {
   graveto:   { name: 'Graveto' },
   jarra:     { name: "Jarra d'água", drink: 40 },
   racao:     { name: 'Ração de osso e palha', safe: true, food: 35, heal: 6, fact: 'A comida oficial de Cachocraft: nutritiva e segura.' },
@@ -59,10 +67,10 @@ const ITEMS = {
 ITEMS.osso = { name: 'Osso' };
 ITEMS.kit_casinha = { name: 'Kit casinha de cachorro' };
 
-const isEdible = id => !!(ITEMS[id] && (ITEMS[id].safe || ITEMS[id].toxic));
+export const isEdible = id => !!(ITEMS[id] && (ITEMS[id].safe || ITEMS[id].toxic));
 
-// Receitas de Cachocraft (ingredientes → resultado). Chaves de bloco vêm de js/world.js.
-const RECIPES = [
+// Receitas de Cachocraft (ingredientes → resultado). Chaves de bloco vêm de js/world/blocks.js.
+export const RECIPES = [
   { out: 'tabuas', n: 4, need: { tronco: 1 } },
   { out: 'graveto', n: 4, need: { tabuas: 1 } },
   { out: 'palha', n: 1, need: { capim: 4 } },
@@ -71,13 +79,15 @@ const RECIPES = [
   { out: 'bloco_racao', n: 1, need: { racao: 4 } },
   { out: 'bloco_osso', n: 1, need: { osso: 4 } },
   { out: 'vidro', n: 1, need: { areia: 2 } },
+  { out: 'telhas', n: 4, need: { argila: 2 } },
   { out: 'telhas', n: 4, need: { terra: 2, areia: 1 } },
+  { out: 'lanterna', n: 2, need: { vidro: 1, graveto: 2 } },
   { out: 'parede', n: 4, need: { pedregulho: 2, areia: 1 } },
   { out: 'pelucia', n: 2, need: { palha: 1, flor_vermelha: 1 } },
   { out: 'kit_casinha', n: 1, need: { tabuas: 10, telhas: 6 } },
 ];
 
-const SPAWN_WEIGHTS = {
+export const SPAWN_WEIGHTS = {
   petisco: 2, cenoura: 3, maca: 2,
   chocolate: 2, uva: 2, cebola: 1.5, biscoito: 2, cafe: 1, abacate: 1, chiclete: 1,
 };

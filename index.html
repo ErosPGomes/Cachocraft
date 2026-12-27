@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cachocraft</title>
-  <meta name="description" content="Cachocraft: mundo de blocos para quem é apaixonado por cachorro.">
+  <meta name="description" content="Cachocraft: um mundo infinito de blocos, com lago, para quem é apaixonado por cachorro.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -20,6 +20,7 @@
       <div class="bar hp" data-bar="p-hp"><label>Vida</label><div><i></i></div></div>
       <div class="bar food" data-bar="p-hunger"><label>Fome</label><div><i></i></div></div>
       <div class="bar water" data-bar="p-thirst"><label>Sede</label><div><i></i></div></div>
+      <div class="bar air" data-bar="p-air" hidden><label>Fôlego</label><div><i></i></div></div>
       <h2><span data-dogname>Paçoca</span> <small id="dogMood">tranquilo</small></h2>
       <div class="bar hp" data-bar="d-health"><label>Saúde</label><div><i></i></div></div>
       <div class="bar food" data-bar="d-hunger"><label>Fome</label><div><i></i></div></div>
@@ -27,8 +28,11 @@
       <div class="bar joy" data-bar="d-happy"><label>Alegria</label><div><i></i></div></div>
     </section>
 
+    <div id="goal" class="glass" hidden><small>Objetivo <span id="goalN"></span></small><div id="goalText"></div></div>
+    <div id="compass" aria-hidden="true"></div>
+
     <div id="topRight">
-      <div class="pill" id="clock" title="Hora do dia">☀️ dia</div>
+      <div class="pill" title="Hora do dia e região"><span id="clock">☀️ dia</span> · <span id="biome">Campo</span></div>
       <div class="pill coins" title="Ossinhos (moeda do jogo)">🦴 <b id="coins">0</b></div>
       <button class="btn" id="btnInv">Inventário <kbd>E</kbd></button>
       <button class="btn" id="btnWardrobe">Guarda-roupa <kbd>C</kbd></button>
@@ -37,7 +41,7 @@
     </div>
 
     <div id="crosshair"><div id="mineRing"></div></div>
-    <div id="prompt"></div>
+    <div id="prompt" style="display:none"><kbd></kbd><span></span></div>
 
     <div id="hotbarWrap">
       <div id="heldLabel"></div>
@@ -68,10 +72,12 @@
     <div id="labels"></div>
   </div>
 
+  <div id="loading"><div class="spinner"></div><p id="loadingText">Gerando o mundo…</p></div>
+
   <div id="lock" class="overlay">
     <div class="lock-card">
       <h1 class="logo">Cacho<span>craft</span></h1>
-      <p class="tag">Um mundo de blocos para quem ama cachorro. Cave, construa e cuide de <b data-dogname>Paçoca</b>.</p>
+      <p class="tag">Um mundo sem fim para quem ama cachorro. Explore, nade no lago, construa e cuide de <b data-dogname>Paçoca</b>.</p>
       <button class="btn big" id="btnPlay">Clique para jogar</button>
       <div class="help-grid">
         <div>
@@ -83,7 +89,8 @@
             <li><kbd>Clique dir.</kbd> colocar bloco, usar, fazer carinho, jogar graveto; segure para comer</li>
             <li><kbd>E</kbd> inventário e criação · <kbd>Q</kbd> jogar item · <kbd>1</kbd>–<kbd>9</kbd> / rodinha</li>
             <li><kbd>T</kbd> ou <kbd>Enter</kbd> conversar · <kbd>C</kbd> guarda-roupa · <kbd>F1</kbd> esconder a tela</li>
-            <li>Preso num buraco? Digite <b>/casa</b> no chat</li>
+            <li>Na água: <kbd>Espaço</kbd> sobe · <kbd>Shift</kbd> mergulha · <kbd>F</kbd> bebe</li>
+            <li>Perdido? Siga 🏠 na bússola ou digite <b>/casa</b> no chat</li>
           </ul>
           <ul class="keys touch-only">
             <li>Arraste no lado esquerdo para andar (empurre tudo para correr)</li>
@@ -98,13 +105,20 @@
             <li>Jogue um <b>graveto</b> (clique direito): ele busca!</li>
             <li>Mire na <b>torneira</b> e clique direito para pegar água; depois no potinho azul.</li>
             <li>Faça o mesmo com o <b>saco de ração de osso e palha</b> e o potinho vermelho.</li>
-            <li>Cave fundo para achar <b>ossos</b>. Em baixadas, o buraco enche de <b>água</b>.</li>
-            <li>À noite saem <b>carrapatos gigantes</b>. A casinha é zona segura.</li>
+            <li>Jogue o graveto no <b>lago</b>: ele nada até lá e volta se sacudindo.</li>
+            <li>Cave fundo ou explore <b>cavernas</b> para achar <b>ossos</b>.</li>
+            <li>À noite saem <b>carrapatos gigantes</b>. Eles fogem de <b>lanternas</b> e da casinha.</li>
             <li>Chocolate, uva, cebola, biscoito, café, abacate e xilitol <b>fazem mal</b>, como na vida real.</li>
             <li>Se ele for comer algo perigoso, diga <b>"larga!"</b>.</li>
           </ul>
         </div>
       </div>
+      <fieldset class="settings">
+        <legend>Configurações</legend>
+        <label>Gráficos <select id="setQuality"><option value="auto">Automático</option><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option></select></label>
+        <label>Distância <input type="range" id="setView" min="0" max="14" step="1"><output id="viewLabel"></output></label>
+        <label>Sensibilidade <input type="range" id="setSens" min="0.3" max="2.2" step="0.1"></label>
+      </fieldset>
       <p class="small">Prefere a versão 2D? <a href="classico/">Jogar o Cachocraft clássico</a></p>
     </div>
   </div>
@@ -172,9 +186,6 @@
     <p>Seu navegador não conseguiu iniciar o 3D (WebGL2). <a href="classico/">Jogue a versão 2D clássica</a>.</p>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/draw.js"></script>
-  <script src="js/dogbrain.js"></script>
   <script type="module" src="js/game.js"></script>
 </body>
 </html>
