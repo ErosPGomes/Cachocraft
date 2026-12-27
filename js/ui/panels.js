@@ -10,7 +10,7 @@ import { makeDog } from '../models/dog.js';
 import { makeHuman } from '../models/human.js';
 import { simple } from '../render/materials.js';
 import { applyQuality, quality } from '../scene.js';
-import { buildPlayerModel, model } from '../entities/player.js';
+import { buildPlayerModel, setProbes, model } from '../entities/player.js';
 import { dog, dogModel, setDogHeld } from '../entities/dog.js';
 import { achieve, refreshGoal } from '../goals.js';
 
@@ -83,13 +83,13 @@ function wear(kind, key, def) {
   skin[kind] = key;
   if (who === 'dog') { dogModel.setSkin(skin); setDogHeld(dog.held); }
   else if (kind === 'body' || kind === 'human') buildPlayerModel();
-  else model.setSkin(skin);
+  else { model.setSkin(skin); setProbes(); }
   refreshNames(); renderWardrobe();
 }
 function renderWardrobe() {
   const mine = who === 'player', skin = mine ? save.playerSkin : save.dogSkin, human = mine && isHuman();
   if (pv.model) pv.stage.remove(pv.model.root);
-  pv.model = human ? makeHuman(skin, .62) : makeDog(skin, 1);
+  pv.model = human ? makeHuman(skin, .58) : makeDog(skin, 1.05);
   pv.stage.add(pv.model.root);
   pv.cam.position.set(1.4, PV_Y + (human ? .95 : .8), 1.95); pv.cam.lookAt(0, PV_Y + (human ? .52 : .42), 0);
   const show = { body: mine, human, coat: !human, collar: !human, acc: true };

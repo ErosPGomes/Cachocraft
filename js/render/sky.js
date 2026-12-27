@@ -91,7 +91,8 @@ export function updateSky(dt, state, focus, cam, indoor) {
   atmo.uCloud.value = .44 + .1 * Math.sin(state.dayT * 12.566 + 1);
   const p = palette(sy), sunUp = sy > -.05;
   atmo.uZenith.value.setRGB(...p[0]); atmo.uHorizon.value.setRGB(...p[1]); atmo.uGlow.value.setRGB(...p[2]); atmo.uSunCol.value.setRGB(...p[3]);
-  hemi.color.setRGB(...p[4]); hemi.groundColor.setRGB(...p[5]); hemi.intensity = 2.7;
+  const vis = atmo.uVision.value * .5;   // visão noturna: piso de luz ambiente
+  hemi.color.setRGB(...p[4].map(v => Math.max(v, vis))); hemi.groundColor.setRGB(...p[5].map(v => Math.max(v, vis * .6))); hemi.intensity = 2.7;
   sun.color.setRGB(...p[3]);
   lightDir.copy(sunUp ? atmo.uSunDir.value : atmo.uMoonDir.value);
   lightDir.y = Math.max(lightDir.y, .12); lightDir.normalize();

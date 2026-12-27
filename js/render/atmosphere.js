@@ -8,11 +8,11 @@ export const atmo = {
   uZenith: C('#2a5f9e'), uHorizon: C('#b8d4ea'), uGlow: C('#ffd9a0'), uSunCol: C('#ffffff'),
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
   uDay: { value: 1 }, uTime: { value: 0 }, uFogDist: { value: 420 }, uFar: { value: 640 },
-  uUnder: { value: 0 }, uWaterY: { value: WATER_TOP }, uNoise: { value: noiseTex }, uCloud: { value: .5 },
+  uUnder: { value: 0 }, uWaterY: { value: WATER_TOP }, uNoise: { value: noiseTex }, uCloud: { value: .5 }, uVision: { value: 0 },
 };
 export const ATMO_PARS = /* glsl */`
 uniform vec3 uZenith, uHorizon, uGlow, uSunCol, uSunDir, uMoonDir;
-uniform float uDay, uTime, uFogDist, uFar, uUnder, uWaterY, uCloud;
+uniform float uDay, uTime, uFogDist, uFar, uUnder, uWaterY, uCloud, uVision;
 uniform sampler2D uNoise;
 vec3 atmosphere(vec3 d) {
   float h = max(d.y, 0.), s = max(dot(d, uSunDir), 0.), low = exp(-h * 5.);

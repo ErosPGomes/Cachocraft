@@ -256,6 +256,28 @@ export function boxHits(px, py, pz, hw, h) {
     }
   return false;
 }
+// O corpo do cachorro é comprido, e a caixa alinhada aos eixos não gira: um círculo no focinho e outro na garupa,
+// na direção em que ele olha, empurram o corpo para fora da parede. e.probes: [{ d: distância, r: raio }]
+function pushOut(e) {
+  const yaw = e.face ?? e.yaw, sx = Math.sin(yaw), sz = Math.cos(yaw), y0 = Math.floor(e.y + .3), y1 = Math.floor(e.y + e.h * .95);
+  for (let pass = 0; pass < 2; pass++) for (const { d, r } of e.probes) {
+    const cx = e.x + sx * d, cz = e.z + sz * d;
+    let px = 0, pz = 0;
+    for (let x = Math.floor(cx - r); x <= Math.floor(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.floor(cz + r); z++) {
+      let hit = false;
+      for (let y = y0; y <= y1 && !hit; y++) hit = SOLID[get(x, y, z)] === 1;
+      if (!hit) continue;
+      let dx = cx - Math.max(x, Math.min(x + 1, cx)), dz = cz - Math.max(z, Math.min(z + 1, cz)), l = Math.hypot(dx, dz), k = r - l;
+      if (k <= 1e-4) continue;
+      if (l < 1e-6) { dx = -sx * Math.sign(d); dz = -sz * Math.sign(d); l = 1; k = .2; }   // centro já dentro do bloco: recua pelo próprio corpo
+      dx = dx / l * k; dz = dz / l * k;
+      if (Math.abs(dx) > Math.abs(px)) px = dx;
+      if (Math.abs(dz) > Math.abs(pz)) pz = dz;
+    }
+    if (px && !boxHits(e.x + px, e.y, e.z, e.hw, e.h)) { e.x += px; if (e.vx * px < 0) { e.vx = 0; e.hitWall = true; } }
+    if (pz && !boxHits(e.x, e.y, e.z + pz, e.hw, e.h)) { e.z += pz; if (e.vz * pz < 0) { e.vz = 0; e.hitWall = true; } }
+  }
+}
 // Move e resolve colisão por eixo. e: {x,y,z,vx,vy,vz,hw,h} → atualiza onGround, hitWall, inWater, sub (fração submersa)
 export function moveBody(e, dt) {
   e.onGround = false;
@@ -272,6 +294,7 @@ export function moveBody(e, dt) {
       else e.y = Math.floor(ny + e.h) - e.h - 1e-3;
       e.vy = 0;
     } else e.y = ny;
+    if (e.probes) pushOut(e);
   }
   e.surf = waterSurface(e.x, e.y + .05, e.z);
   e.sub = e.surf === null ? 0 : Math.min(1, (e.surf - e.y) / e.h);

@@ -53,12 +53,16 @@ export const Draw = (() => {
         poly(ctx, [-12, -3, 0, -12, 12, -3], '#c8432f');
         rrect(ctx, -3, 1, 6, 8, 2, '#3b2416');
         break;
-      case 'cenoura':
-        poly(ctx, [-11, 1, 7, -3.5, 7, 3.5], '#f08a24');
-        ctx.strokeStyle = '#c96a12'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(0, 1); ctx.moveTo(2, -2); ctx.lineTo(4, 0); ctx.stroke();
-        poly(ctx, [7, -1, 13, -6, 11, 0], '#4caa3a'); poly(ctx, [7, 1, 13, 5, 12, 0], '#3d9130');
+      case 'cenoura': {
+        ctx.rotate(-.75);
+        for (const [a, c] of [[-.55, '#4f9a35'], [.55, '#4f9a35'], [-.25, '#6cb845'], [.25, '#6cb845'], [0, '#7fcb55']]) { ctx.save(); ctx.translate(7, 0); ctx.rotate(a); ellipse(ctx, 4, 0, 5, 1.7, 0, c); ctx.restore(); }
+        const g = ctx.createLinearGradient(0, -5, 0, 5); g.addColorStop(0, '#ffa94d'); g.addColorStop(.55, '#ee7f22'); g.addColorStop(1, '#c95f12');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.bezierCurveTo(-8, -3.4, 0, -5.4, 5, -4.8); ctx.quadraticCurveTo(8.6, -4, 8.6, 0); ctx.quadraticCurveTo(8.6, 4, 5, 4.8); ctx.bezierCurveTo(0, 5.4, -8, 3.4, -12, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(150,62,8,.55)'; ctx.lineWidth = .8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(3.5, -4.4); ctx.quadraticCurveTo(4.4, -3, 4, -1.4); ctx.moveTo(-1, 4.2); ctx.quadraticCurveTo(-.2, 2.8, -.7, 1.4); ctx.moveTo(-4.6, -3); ctx.quadraticCurveTo(-4, -2, -4.4, -.8); ctx.stroke();
+        ellipse(ctx, 1, -2.7, 3.4, .8, .05, 'rgba(255,255,255,.4)');
         break;
+      }
       case 'maca':
         circle(ctx, 0, 0, 6.5, '#d8323c');
         circle(ctx, -2.2, -2.2, 1.6, 'rgba(255,255,255,0.45)');
@@ -135,5 +139,18 @@ export const Draw = (() => {
     ctx.fill(); ctx.restore();
   }
 
-  return { item, heart };
+  // Símbolo do kit de poder; com `badge`, desenha a maletinha em volta (ícone do inventário).
+  function power(ctx, id, color, S, badge) {
+    ctx.save(); ctx.scale(S / 32, S / 32);
+    if (badge) { ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(16, 7.5, 4, Math.PI, 0); ctx.stroke(); rrect(ctx, 2, 7, 28, 22, 4, color); } else { ctx.fillStyle = color; ctx.fillRect(0, 0, 32, 32); }
+    const y = badge ? 18 : 16;
+    circle(ctx, 16, y, 9, '#fffdf7'); ctx.translate(16, y); ctx.fillStyle = color; ctx.strokeStyle = color;
+    if (id === 'cura') { ctx.fillRect(-2, -6, 4, 12); ctx.fillRect(-6, -2, 12, 4); }
+    else if (id === 'visao') { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.quadraticCurveTo(0, -7.5, 7, 0); ctx.quadraticCurveTo(0, 7.5, -7, 0); ctx.stroke(); circle(ctx, 0, 0, 2.7, color); circle(ctx, 1, -1, .8, '#fff'); }
+    else if (id === 'voar') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ellipse(ctx, s * (4 - i * .5), -2.4 + i * 2.3, 3.6 - i * .7, 1.2, -s * .45, color);
+    else { rrect(ctx, -4, -1, 8, 1.9, .5, color); for (const s of [-1, 1]) { rrect(ctx, s * 4.4 - 1.1, -4.2, 2.2, 8.4, .8, color); rrect(ctx, s * 6.6 - .7, -2.5, 1.4, 5, .6, color); } }
+    ctx.restore();
+  }
+
+  return { item, heart, power };
 })();

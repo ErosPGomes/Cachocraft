@@ -24,7 +24,7 @@ export const dog = {
   health: 100, hunger: 80, thirst: 80, happy: 70, poisonT: 0, bubble: null,
   wanderT: 1, sniffT: 25, lastObey: -99, lastPet: -99, sickWarned: false, hop: 0, moving: false, speed: 0, stuckT: 0, sub: 0, surf: null, wetT: 0, wantJump: false, biteCd: 0, ...(save.dogStats || {}),
 };
-export const dogModel = makeDog(save.dogSkin, .92);
+export const dogModel = makeDog(save.dogSkin, .9);
 scene.add(dogModel.root);
 
 export function dogSay(text, log = true) {
@@ -174,10 +174,11 @@ function nearestWater(x, z, max) {
 }
 function needs(dt) {
   const d = dog;
-  const bowls = dist2(d, foodBowl) < 40;
+  // só volta aos potinhos se você estiver por perto: num passeio (ex.: até o veterinário), ele fica com você
+  const bowls = d.mode !== 'follow' && dist2(d, foodBowl) < 40 && dist2(player, foodBowl) < 14;
   if (bowls && d.hunger < 45 && foodBowl.level > .05) { d.state = 'bowlGo'; d.target = foodBowl; return true; }
   if (bowls && d.thirst < 45 && waterBowl.level > .05) { d.state = 'bowlGo'; d.target = waterBowl; return true; }
-  if (d.thirst < 40 && (d.lookWater = (d.lookWater || 0) - dt) <= 0) {
+  if (d.mode !== 'follow' && dist2(d, player) < 14 && d.thirst < 40 && (d.lookWater = (d.lookWater || 0) - dt) <= 0) {
     d.lookWater = 4;
     const w = nearestWater(d.x, d.z, 22);
     if (w) { d.state = 'lakeGo'; d.target = w; return true; }
@@ -187,7 +188,7 @@ function needs(dt) {
 function think(dt) {
   const d = dog;
   if (d.mode === 'stay' || needs(dt)) return;
-  if ((d.sniffT -= dt) <= 0) {
+  if (d.mode !== 'follow' && dist2(d, player) < 8 && (d.sniffT -= dt) <= 0) {
     d.sniffT = rand(9, 16);
     const near = d.hunger < 80 && items.filter(it => isEdible(it.key) && it.rest && it.ignoreUntil < game.time && dist2(it, d) < 9 && Math.abs(it.y - d.y) < 3 && !(ITEMS[it.key].toxic && learned(it.key))).sort((a, b) => dist2(a, d) - dist2(b, d))[0];
     if (near) {
@@ -200,11 +201,11 @@ function think(dt) {
   }
   const dp = dist2(d, player);
   // na água, só quer voltar para perto de você (ou para a margem)
-  if (d.mode === 'follow' || d.inWater || (player.moving && dp > 7)) {
+  if (dp > 5.5) d.catching = true; else if (dp < 3) d.catching = false;
+  if (d.mode === 'follow' || d.inWater || d.catching) {
     if (dp > 2.6) moveTo(player.x - Math.sin(player.yaw) * 1.4, player.z - Math.cos(player.yaw) * 1.4, dp > 7 ? 7.4 : 4.5, 1);
     return;
   }
-  if (dp > 10) { d.state = 'wander'; d.target = { x: player.x + rand(-3, 3), z: player.z + rand(-3, 3) }; return; }
   if ((d.wanderT -= dt) <= 0) {
     d.wanderT = rand(2, 6);
     const t = { x: player.x + rand(-6, 6), z: player.z + rand(-6, 6) };
@@ -222,8 +223,14 @@ const STATES = {
       if (hitTick(k, d)) { dogSay('Pegueeei! Ninguém mexe com a minha família!', false); d.happy = clamp(d.happy + 8, 0, 100); dogIdle(); }
     }
   },
-  sick() { if (dog.health >= 35) { dog.sickWarned = false; dogIdle(); } },
-  wander(dt) { if (moveTo(dog.target.x, dog.target.z, dist2(dog, player) > 9 ? 6 : 2.4, .4)) dogIdle(); needs(dt); },
+  // doente ele fica deitado, mas levanta e vai devagar atrás de você: é assim que chega ao veterinário
+  sick() {
+    const d = dog, dp = dist2(d, player);
+    if (d.health >= 35) { d.sickWarned = false; return dogIdle(); }
+    if (dp > 3.2) d.limping = true; else if (dp < 2) d.limping = false;
+    if (d.limping) moveTo(player.x, player.z, dp > 7 ? 5 : 3.2, 1.6);
+  },
+  wander(dt) { if (dist2(dog, player) > 9) return dogIdle(); if (moveTo(dog.target.x, dog.target.z, 2.4, .4)) dogIdle(); needs(dt); },
   come() { if (moveTo(player.x + Math.sin(view.yaw) * 1.3, player.z + Math.cos(view.yaw) * 1.3, 7, .6)) { facePlayer(); if (dog.inWater) dogIdle(); else setPose('sit', 3); } },
   fetchGo() {
     const d = dog, it = d.target;
@@ -245,7 +252,7 @@ const STATES = {
   eating(dt) { if ((dog.eating.t -= dt) <= 0) finishEating(); },
   bowlGo() {
     const d = dog, b = d.target;
-    if (b.level <= .05) return dogIdle();
+    if (b.level <= .05 || dist2(player, b) > 14) return dogIdle();   // você foi embora: larga o potinho e vai junto
     if (moveTo(b.x, b.z + .62, 4, .22)) { d.yaw = Math.PI; d.state = 'bowlUse'; d.timer = 2.5; if (b.kind === 'food') Sfx.chomp(); else Sfx.drink(); }
   },
   bowlUse(dt) {
@@ -259,6 +266,7 @@ const STATES = {
   },
   lakeGo() {
     const d = dog;
+    if (dist2(player, d) > 14) return dogIdle();
     if (d.sub > .08 || moveTo(d.target.x, d.target.z, 4, .5)) { d.yaw = Math.atan2(d.target.x - d.x, d.target.z - d.z); d.state = 'bowlUse'; d.timer = 2.5; d.target = { lake: true }; Sfx.drink(); }
   },
   pose(dt) {
@@ -298,6 +306,10 @@ export function updateDog(dt) {
     d.vy -= 1.5 * dt; World.buoyancy(d, dt, .62);
     if (d.moving && d.hitWall) d.vy = 10.6;
   } else d.vy -= 26 * dt;
+  // você e ele não ocupam o mesmo lugar
+  const sx = d.x - player.x, sz = d.z - player.z, sd = Math.hypot(sx, sz);
+  if (sd < .62 && sd > .01 && Math.abs(d.y - player.y) < .8) { d.vx += sx / sd * 2.5; d.vz += sz / sd * 2.5; }
+  d.face = dogModel.root.rotation.y; d.probes = [{ d: dogModel.nose - .24, r: .24 }, { d: -(dogModel.nose - .48), r: .2 }];
   const px = d.x, pz = d.z;
   World.moveBody(d, dt);
   if (surf0 === null && d.surf !== null && fall > 3) { splash(d.x, d.surf, d.z, .7); Sfx.splash(.6); }
@@ -316,7 +328,7 @@ function pose() {
   if (d.inWater) return 'swim';
   if (d.shakeT > 0) return 'shake';
   if (d.state === 'pose') return d.poseName === 'jump' ? 'stand' : d.poseName;
-  if (d.state === 'sick') return 'sick';
+  if (d.state === 'sick') return d.moving ? 'stand' : 'sick';
   return d.state === 'idle' && d.mode === 'stay' ? 'sit' : 'stand';
 }
 export function syncDog(dt) {

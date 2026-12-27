@@ -146,6 +146,11 @@ kbd {
 #goal[hidden] { display: none; }
 #goal small { display: block; color: var(--accent-dark); font: 800 11px 'Baloo 2', Nunito, sans-serif; text-transform: uppercase; letter-spacing: .4px; }
 
+#powers { position: absolute; right: 12px; top: 104px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.pill.power { border: 2px solid var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 35%, #fffaf0) var(--p), #fffaf0 0); }
+.pill.power[hidden] { display: none; }
+body.touch #powers { right: auto; left: 200px; top: 104px; align-items: flex-start; }
+
 /* carregamento */
 #loading { position: fixed; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 10px; background: linear-gradient(#5f8fbf, #cfe0e6); color: #fff; font: 800 18px 'Baloo 2', Nunito, sans-serif; text-shadow: 0 1px 4px rgba(0,0,0,.4); text-align: center; padding: 20px; }
 #loading[hidden] { display: none; }

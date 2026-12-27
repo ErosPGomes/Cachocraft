@@ -15,6 +15,7 @@ import { input, view } from '../input.js';
 import { toast, addCoins, floatText } from '../ui/hud.js';
 import { inventory } from '../ui/hotbar.js';
 import { achieve } from '../goals.js';
+import { powers } from '../powers.js';
 import { teleportDogNear, dogIdle } from './dog.js';
 
 export const player = {
@@ -25,11 +26,16 @@ if (Number.isFinite(save.stats?.hp)) Object.assign(player, save.stats);
 export let model = null;
 export function buildPlayerModel() {
   if (model) scene.remove(model.root);
-  model = isHuman() ? makeHuman(save.playerSkin, 1) : makeDog(save.playerSkin, 1.08);
+  model = isHuman() ? makeHuman(save.playerSkin, .9) : makeDog(save.playerSkin, 1.1);
   player.h = isHuman() ? 1.72 : .9;
+  setProbes();
   scene.add(model.root);
 }
-export const eyeH = () => (isHuman() ? 1.6 : .82) - (player.sneaking ? .25 : 0);
+export function setProbes() {
+  player.hw = isHuman() ? .36 : .3;
+  player.probes = isHuman() ? null : [{ d: model.nose - .28, r: .28 }, { d: -(model.nose - .55), r: .24 }];
+}
+export const eyeH = () => (isHuman() ? 1.52 : .95) - (player.sneaking ? .25 : 0);
 export const headPos = () => ({ x: player.x, y: player.y + eyeH() - .1, z: player.z });
 export function teleport(p) { Object.assign(player, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, impact: 0 }); }
 
@@ -64,13 +70,15 @@ export function updatePlayer(dt) {
   let mx = fx * m.f - fz * m.s, mz = fz * m.f + fx * m.s;
   const l = Math.hypot(mx, mz), len = Math.min(1, l);
   if (l > .05) { mx = mx / l * len; mz = mz / l * len; }
-  p.swimming = p.inWater && !(p.onGround && p.sub < .62);
-  p.sneaking = input.sneak && !p.swimming;
+  const fly = powers.voar > 0;
+  p.swimming = p.inWater && !fly && !(p.onGround && p.sub < .62);
+  p.flying = fly && !p.onGround;
+  p.sneaking = input.sneak && !p.swimming && !p.flying;
   if (input.sprintKey && m.f > 0) p.sprinting = true;
   if (m.f <= 0 || p.sneaking || p.hunger < 6) p.sprinting = false;
   if (m.push) p.sprinting = true;
   const wade = 1 - Math.min(.5, p.sub * .7);
-  const sp = (p.sneaking ? 1.4 : p.sprinting ? 6.8 : 4.3) * (p.swimming ? (isHuman() ? .55 : .62) : wade) * (p.eating ? .4 : 1);
+  const sp = (p.sneaking ? 1.4 : p.sprinting ? 6.8 : 4.3) * (p.flying ? 1.8 : 1) * (p.swimming ? (isHuman() ? .55 : .62) : wade) * (p.eating ? .4 : 1);
   if (view.mode === 0 || input.mouseDown || p.eating || p.swingT > 0) p.yaw = lerpAngle(p.yaw, view.yaw, Math.min(1, dt * 14));
   else if (len > .05) p.yaw = lerpAngle(p.yaw, Math.atan2(mx, mz), Math.min(1, dt * 11));
   const accel = p.swimming ? 3 : p.onGround ? 13 : 4;
@@ -85,10 +93,13 @@ export function updatePlayer(dt) {
     if (p.sub > .95 && m.f > 0 && Math.abs(view.pitch) > .35) p.vy += Math.sin(view.pitch) * 11 * dt;
     World.buoyancy(p, dt, input.sneak ? 1.12 : p.sub > .95 && m.f > 0 && view.pitch < -.35 ? 1 : isHuman() ? .84 : .66);
     if ((input.jump || len > .5) && p.hitWall && p.surf - p.y < p.h) p.vy = 10.6;   // sai da água subindo na margem
+  } else if (fly && (p.flying || input.jump)) {
+    p.vy = lerp(p.vy, input.jump ? 6.5 : input.sneak ? -6.5 : 0, 1 - Math.exp(-dt * 6));
+    p.softLand = true;   // o pouso depois do voo não machuca, mesmo se o tempo acabar no alto
   } else {
     p.vy -= 26 * dt;
     if (p.sub > 0) p.vy *= Math.exp(-dt * 2 * p.sub);
-    if ((input.jump || (input.touch && p.hitWall && len > .4)) && p.onGround) p.vy = 8.6;
+    if ((input.jump || (input.touch && p.hitWall && len > .4)) && p.onGround) p.vy = powers.forca > 0 ? 11 : 8.6;
   }
   const ox = p.x, oz = p.z, wasGround = p.onGround, surf0 = p.surf, fall = -p.vy;
   p.impact = 0;
@@ -99,7 +110,8 @@ export function updatePlayer(dt) {
     if (!ground(p.x, p.z)) p.z = oz;
     if (ground(p.x, p.z)) { p.onGround = true; p.vy = 0; }
   }
-  if (p.impact > 17 && !p.sub) {
+  if (p.softLand && !fly && (p.onGround || p.sub > 0)) { p.softLand = false; p.impact = 0; }
+  if (p.impact > 17 && !p.sub && !fly) {
     const dmg = Math.round((p.impact - 17) * 6);
     p.hp -= dmg; p.hurtT = .5; Sfx.bad(); floatText(p, `−${dmg} queda`, '#ff9d92');
   }
@@ -148,7 +160,7 @@ export function syncPlayer(dt) {
   const speed = Math.hypot(p.vx, p.vz);
   model.animate(dt, {
     moving: speed > .5, speed, wag: 9, pant: speed > 5, swing: p.swingT > 0 || (input.mouseDown && input.aiming), eat: !!p.eating, sneak: p.sneaking,
-    pose: p.downT > 0 ? 'sick' : p.swimming ? 'swim' : p.shakeT > 0 ? 'shake' : p.sneaking && !isHuman() ? 'lie' : 'stand',
+    pose: p.downT > 0 ? 'sick' : p.flying ? 'swim' : p.swimming ? 'swim' : p.shakeT > 0 ? 'shake' : p.sneaking && !isHuman() ? 'lie' : 'stand',
     lookX: view.mode === 2 ? 0 : -view.pitch * .7,
   });
 }

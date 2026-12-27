@@ -7,6 +7,7 @@ export const GOALS = [
   ['carinho', () => `Faça carinho em ${dogName()}`, 3],
   ['graveto', () => `Jogue um graveto e espere ${dogName()} trazer`, 4],
   ['agua', () => 'Encha o potinho de água (jarra na torneira)', 3],
+  ['poder', () => 'Ache um kit de poder no campo (facho de luz) e use quando quiser', 5],
   ['lago', () => 'Nade no lago, seguindo a trilha até o píer', 5],
   ['arvore', () => 'Derrube uma árvore cortando a base do tronco', 5],
   ['osso', () => 'Ache um fóssil de osso cavando fundo ou numa caverna', 6],
