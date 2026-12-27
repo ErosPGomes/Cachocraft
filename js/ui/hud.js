@@ -25,8 +25,8 @@ export function addCoins(n, pos) {
   if (n > 0) { Sfx.coin(); if (pos) floatText(pos, `+${n} ossinho${n > 1 ? 's' : ''}`, '#ffd873'); }
   setText($('#coins'), String(save.coins));
 }
-export function logMsg(who, text) {
-  const log = $('#chatLog'), e = el(`msg ${who}`), name = who === 'you' ? (save.playerName || 'Você') : who === 'dog' ? dogName() : '';
+export function logMsg(who, text, from) {
+  const log = $('#chatLog'), e = el(`msg ${who}`), name = from || (who === 'you' ? (save.playerName || 'Você') : who === 'dog' ? dogName() : '');
   if (name) { const b = document.createElement('b'); b.textContent = name + ': '; e.append(b); }
   e.append(text); log.append(e);
   while (log.children.length > 40) log.firstChild.remove();
@@ -54,9 +54,15 @@ function place(e, cam, x, y, z, show) {
   e.style.display = ''; e.style.transform = `translate(-50%, -100%) translate(${((v3.x * .5 + .5) * innerWidth).toFixed(1)}px, ${((-v3.y * .5 + .5) * innerHeight).toFixed(1)}px)`;
 }
 
+// Nome e balão de outro jogador da sala.
+export function addTag() {
+  const t = el('nametag peer', labels), b = el('bubble you', labels);
+  return { remove() { t.remove(); b.remove(); }, place(cam, e, dy, name, text) { const near = cam.position.distanceToSquared(v3.set(e.x, e.y, e.z)) < 3600; setText(t, name); if (text) setText(b, text); place(t, cam, e.x, e.y + dy, e.z, near && !text); place(b, cam, e.x, e.y + dy, e.z, near && !!text); } };
+}
+
 // Bússola: num mundo sem fim, é o que permite voltar para casa.
 const strip = $('#compass'), marks = new Map();
-function mark(id, label, cls) { if (!marks.has(id)) { const e = el('cmark ' + cls, strip); e.append(document.createElement('span'), document.createElement('small')); setText(e.firstChild, label); marks.set(id, e); } return marks.get(id); }
+function mark(id, label, cls) { if (!marks.has(id)) { const e = el('cmark ' + cls, strip); e.append(document.createElement('span'), document.createElement('small')); marks.set(id, e); } const m = marks.get(id); setText(m.firstChild, label); return m; }
 function placeMark(e, bearing, yaw, dist) {
   const d = ((bearing - yaw + Math.PI) % 6.28319 + 6.28319) % 6.28319 - Math.PI, k = -d / 1.25;
   // alvos fora do campo de visão ficam presos na borda, indicando para que lado virar

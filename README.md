@@ -48,6 +48,15 @@ No celular: arraste à esquerda para andar, à direita para olhar, toque rápido
 
 Gráficos, distância de visão e sensibilidade ficam no botão `?`. No modo automático, o jogo reduz a qualidade sozinho se o computador não der conta.
 
+### Jogar com amigos
+
+Clique em **👥 Jogar com amigos** e crie uma sala, com senha se quiser. Mande o **link** (ou o código de 6 letras): quem abrir entra no seu mundo com o próprio personagem e inventário. Até 4 pessoas.
+
+- O navegador de quem criou a sala controla o mundo e guarda o save. Se ele sair, a sala fecha; o mundo dos convidados não é alterado.
+- Na sala, o Paçoca obedece quando é chamado pelo nome ("Paçoca, senta") ou pelos botões, e acompanha quem o chamou por último.
+- Para passar a noite, todos precisam deitar no tapete.
+- A conexão é direta entre os navegadores (WebRTC), então quem está na sala pode descobrir o IP dos outros: convide só quem você conhece. Um serviço público gratuito (PeerJS) é usado só para os navegadores se encontrarem. Algumas redes bloqueiam esse tipo de conexão.
+
 ### Mundo
 
 - **Sem fim**: ande para qualquer lado. A **bússola** no topo mostra a direção e a distância da casa, do lago, do veterinário e do acampamento mais próximo.
@@ -128,7 +137,8 @@ js/models/            cachorro e humano em blocos, itens, peixes e patos
 js/entities/          jogador, Paçoca, carrapatos, peixes, patos e itens soltos
 js/ui/                HUD, barra, janelas e chat
 js/shared/            matemática, estado salvo, inventário, catálogos e som
-js/vendor/            Three.js r160
+js/net/               salas: protocolo validado, conexão, sincronização e outros jogadores
+js/vendor/            Three.js r160 e PeerJS 1.5.5
 tests/                testes (Node 22.7+, sem dependências): npm test
 classico/             backup jogável da versão 2D original
 ```

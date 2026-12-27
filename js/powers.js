@@ -7,6 +7,7 @@ import { atmo } from './render/atmosphere.js';
 import { puff } from './render/effects.js';
 import { $, toast, setText } from './ui/hud.js';
 import { player } from './entities/player.js';
+import { net } from './net/bus.js';
 import { dog, dogSay } from './entities/dog.js';
 import { achieve } from './goals.js';
 
@@ -19,7 +20,7 @@ export function usePower(id) {
   const P = POWERS[id];
   if (powers[id] > P.dur * .8) { toast(`${P.name} ainda está ativo. Guarde o kit para depois!`, 'info', 2500); return false; }
   powers[id] = P.dur;
-  if (id === 'cura') { player.hp = Math.min(100, player.hp + 25); dog.health = Math.min(100, dog.health + 25); dog.poisonT = 0; }
+  if (id === 'cura') { player.hp = Math.min(100, player.hp + 25); dog.health = Math.min(100, dog.health + 25); dog.poisonT = 0; if (net.guest) net.send({ t: 'act', a: 'heal' }); }
   Sfx.good(); puff(player.x, player.y + .5, player.z, .9, .9, .6, 16);
   toast(`${P.icon} ${P.name} por ${P.dur} s! ${P.tip}`, 'good', 5000);
   dogSay({ voar: 'VOCÊ TÁ VOANDO?! Eu vou pelo chão mesmo!', forca: 'Uau, que fortão!', cura: 'Ahhh, que quentinho bom...', visao: 'Agora você enxerga igual a mim no escuro!' }[id], false);

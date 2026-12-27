@@ -5,7 +5,8 @@ import * as World from './world/world.js';
 import { BLOCKS, B, SEA, isSolid, isWater, targetable } from './world/world.js';
 import { GROUND, VET_DOOR } from './world/worldgen.js';
 import { player, headPos, eyeH, model } from './entities/player.js';
-import { dog, dogSay, petDog, offerToDog, dogReactToThrow, dogIdle, teleportDogNear } from './entities/dog.js';
+import { net } from './net/bus.js';
+import { dog, dogSay, petDog, offerToDog, dogReactToThrow, healDog } from './entities/dog.js';
 import { ticks, hitTick } from './entities/ticks.js';
 import { spawnItem } from './entities/items.js';
 import { foodBowl, waterBowl, faucet, bag } from './entities/props.js';
@@ -130,14 +131,14 @@ function candidates() {
 }
 function give(key, text) { if (!inventory.add(key)) return toast('Inventário cheio.', 'info', 2000); if (key === 'jarra') Sfx.drink(); else Sfx.place('areia'); floatText(player, text, '#ffe0a8'); }
 function useBowl(b, item) {
-  const isWaterBowl = b.kind === 'water';
+  const isWaterBowl = b.kind === 'water', tell = fill => { if (net.guest) net.send({ t: 'act', a: 'bowl', food: !isWaterBowl, fill }); };
   if (inventory.remove(item)) {
     if (b.level < .15) addCoins(2, b);
-    b.level = 1; if (isWaterBowl) { Sfx.drink(); achieve('agua'); } else Sfx.chomp();
+    tell(true); b.level = 1; if (isWaterBowl) { Sfx.drink(); achieve('agua'); } else Sfx.chomp();
     floatText(b, isWaterBowl ? 'potinho cheio!' : 'ração servida!', '#ffe0a8');
     if (dog.state !== 'eating') dogSay(isWaterBowl ? 'Água fresquinha! Obrigado!' : 'RAÇÃO DE OSSO E PALHA! *baba*');
   } else if (b.level > .1) {
-    b.level = Math.max(0, b.level - .35);
+    tell(false); b.level = Math.max(0, b.level - .35);
     if (isWaterBowl) { player.thirst = clamp(player.thirst + 25, 0, 100); Sfx.drink(); dogSay('Ei! Esse potinho é meu! ...tá bom, pode beber um pouco.'); }
     else { player.hunger = clamp(player.hunger + 20, 0, 100); Sfx.chomp(); dogSay('Hmm... você tá comendo a MINHA ração?'); }
   }
@@ -145,11 +146,8 @@ function useBowl(b, item) {
 function visitVet() {
   if (save.coins >= 5) addCoins(-5);
   Object.assign(player, { hp: 100, hunger: Math.max(player.hunger, 70), thirst: Math.max(player.thirst, 70) });
-  Object.assign(dog, { health: 100, poisonT: 0, hunger: Math.max(dog.hunger, 60), thirst: Math.max(dog.thirst, 60), sickWarned: false });
-  if (dog.state === 'sick') dogIdle();
-  teleportDogNear(player); Sfx.good();
+  healDog(player); Sfx.good();
   toast(`O veterinário cuidou de você e de ${dogName()}. Tudo 100%!`, 'good');
-  dogSay('O doutor me deu um petisco! Tô novinho em folha!');
 }
 let lakeFact = false, sipT = 0;
 export function drinkLake(now) {

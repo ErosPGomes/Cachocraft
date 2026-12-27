@@ -1,12 +1,13 @@
 // Jogador: movimento em terra, nado, fôlego, queda, necessidades e coleta de itens.
 import { scene } from '../scene.js';
 import * as World from '../world/world.js';
-import { B, BLOCKS } from '../world/world.js';
+import { BLOCKS } from '../world/world.js';
 import { VET_DOOR, GROUND } from '../world/worldgen.js';
 import { defaultLight } from '../render/materials.js';
 import { makeDog } from '../models/dog.js';
 import { makeHuman } from '../models/human.js';
-import { save, SPAWN, isHuman, dogName } from '../shared/state.js';
+import { net } from '../net/bus.js';
+import { save, game, SPAWN, isHuman, dogName } from '../shared/state.js';
 import { clamp, lerp, lerpAngle, dist3 } from '../shared/math.js';
 import { Sfx } from '../shared/audio.js';
 import { splash, ripple, droplets } from '../render/effects.js';
@@ -145,6 +146,10 @@ export function updatePlayer(dt) {
   }
   for (const it of [...items]) {
     if (it.pickDelay > 0 || !it.rest || dist3(it, { x: p.x, y: p.y + .3, z: p.z }) > 1.35) continue;
+    if (net.guest) {   // quem decide de quem é o item é o dono da sala
+      if (game.time > (it.askT || 0) && (it.key === 'coin' || inventory.room(it.key) >= it.n)) { it.askT = game.time + .6; net.send({ t: 'take', id: it.id }); }
+      continue;
+    }
     if (it.key === 'coin') { addCoins(1, it); removeItemEntity(it); }
     else if (inventory.add(it.key, it.n)) { Sfx.place(it.key); removeItemEntity(it); }
   }
@@ -157,11 +162,14 @@ export function syncPlayer(dt) {
   defaultLight.value.set(shine, model.light.value.y, 0);
   r.position.set(p.x, p.y, p.z);
   r.rotation.y = p.yaw;
-  const speed = Math.hypot(p.vx, p.vz);
-  model.animate(dt, {
+  model.animate(dt, animState());
+}
+// Também é o que os outros jogadores da sala recebem para desenhar você.
+export function animState() {
+  const p = player, speed = Math.hypot(p.vx, p.vz);
+  return {
     moving: speed > .5, speed, wag: 9, pant: speed > 5, swing: p.swingT > 0 || (input.mouseDown && input.aiming), eat: !!p.eating, sneak: p.sneaking,
     pose: p.downT > 0 ? 'sick' : p.flying ? 'swim' : p.swimming ? 'swim' : p.shakeT > 0 ? 'shake' : p.sneaking && !isHuman() ? 'lie' : 'stand',
     lookX: view.mode === 2 ? 0 : -view.pitch * .7,
-  });
+  };
 }
-export const inBed = () => World.get(Math.floor(player.x), Math.floor(player.y - .1), Math.floor(player.z)) === B.pelucia;
