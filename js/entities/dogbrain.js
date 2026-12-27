@@ -1,8 +1,7 @@
-'use strict';
 // "Cérebro" do cachorro: entende frases em português e responde quase como gente.
 // respond() devolve { text, action?, dogName?, playerName?, learn?, happy? }.
 
-const DogBrain = (() => {
+export const DogBrain = (() => {
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const pick = a => a[Math.floor(Math.random() * a.length)];
