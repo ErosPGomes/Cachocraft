@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { BLOCKS, B, CS, H, SEA, WATER_TOP, SOLID, WATER, OPAQUE, PLANT, LOG, LEAF, isSolid, targetable, vox } from './blocks.js';
 import { heightAt } from './worldgen.js';
+import { ROOM } from '../shared/state.js';
 import { createStorage } from './storage.js';
 import { chunkMaterials, farMaterial, grassRange } from '../render/materials.js';
 export * from './blocks.js';
@@ -9,7 +10,9 @@ export * from './worldgen.js';
 
 const chunks = new Map();
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-export const storage = createStorage(localStorage);
+// convidado: o mundo é o do dono da sala e nada dele é gravado aqui
+const NOWHERE = { length: 0, key: () => null, getItem: () => null, setItem() {} };
+export const storage = createStorage(ROOM ? NOWHERE : localStorage);
 export const migrated = (() => { try { return storage.load(); } catch (e) { console.warn('save do mundo ilegível', e); return 0; } })();
 worker.postMessage({ t: 'init', edits: [...storage.edits].map(([k, m]) => [k, [...m]]) });
 worker.onerror = e => { document.dispatchEvent(new CustomEvent('world-error', { detail: e.message })); };
@@ -57,24 +60,28 @@ export function setRadius(r, far = true) { radius = r; farOn = far; center = nul
 export const getRadius = () => radius;
 export const stats = () => ({ chunks: chunks.size, inflight, radius, readyR });
 
+let extras = [], extraKey = '';   // pedaços em volta dos outros jogadores: o dono precisa deles para simular itens e carrapatos lá
+const EXTRA_R = 3, inRange = (cx, cz) => Math.hypot(cx - center.cx, cz - center.cz) <= radius + 2 || extras.some(e => Math.hypot(cx - e[0], cz - e[1]) <= EXTRA_R + 2);
 function replan(cx, cz) {
   center = { cx, cz };
   wanted = [];
   for (let i = -radius; i <= radius; i++) for (let j = -radius; j <= radius; j++) if (i * i + j * j <= (radius + .5) ** 2) wanted.push([cx + i, cz + j, i * i + j * j]);
   wanted.sort((a, b) => a[2] - b[2]);
+  for (const [ex, ez] of extras) for (let i = -EXTRA_R; i <= EXTRA_R; i++) for (let j = -EXTRA_R; j <= EXTRA_R; j++) if (i * i + j * j <= EXTRA_R * EXTRA_R + 1) wanted.push([ex + i, ez + j, -1]);
   const drop = [];
-  for (const [k, c] of chunks) if (Math.hypot(c.cx - cx, c.cz - cz) > radius + 2 && c.blocks) { dispose(c); chunks.delete(k); drop.push(k); }
+  for (const [k, c] of chunks) if (!inRange(c.cx, c.cz) && c.blocks) { dispose(c); chunks.delete(k); drop.push(k); }
   lastKey = NaN;
   if (drop.length) worker.postMessage({ t: 'drop', keys: drop });
 }
-export function stream(x, z) {
+export function stream(x, z, others = []) {
   const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
-  if (!center || center.cx !== cx || center.cz !== cz) replan(cx, cz);
+  const list = others.map(o => [Math.floor(o.x / CS), Math.floor(o.z / CS)]), ek = list.join(';');
+  if (!center || center.cx !== cx || center.cz !== cz || ek !== extraKey) { extras = list; extraKey = ek; replan(cx, cz); }
   readyR = radius * CS;
   for (const [i, j, d] of wanted) {
     const key = i + ',' + j, c = chunks.get(key);
     if (c?.blocks) continue;
-    readyR = Math.min(readyR, Math.max(0, (Math.sqrt(d) - 1.2) * CS));
+    if (d >= 0) readyR = Math.min(readyR, Math.max(0, (Math.sqrt(d) - 1.2) * CS));
     if (c) continue;
     if (inflight >= MAX_INFLIGHT) break;
     chunks.set(key, { cx: i, cz: j, blocks: null });
@@ -123,8 +130,11 @@ worker.onmessage = ({ data: m }) => {
   if (m.blocks) {
     // edições feitas entre o pedido e a resposta já estão no worker; estas são as locais ainda não enviadas
     c.blocks = m.blocks;
+    // edições que chegaram pela rede enquanto o pedaço era gerado
+    const late = storage.edits.get(key);
+    if (late) for (const [i, b] of late) c.blocks[i] = b;
     lastKey = NaN;
-    if (Math.hypot(m.cx - center.cx, m.cz - center.cz) > radius + 2) { chunks.delete(key); worker.postMessage({ t: 'drop', keys: [key] }); return; }
+    if (!inRange(m.cx, m.cz)) { chunks.delete(key); worker.postMessage({ t: 'drop', keys: [key] }); return; }
   }
   c.light = m.light;
   for (const p of PARTS) {
@@ -171,7 +181,19 @@ export function setBlock(x, y, z, b) {
 export function flush() {
   if (!pending.length) return;
   worker.postMessage({ t: 'edit', list: pending });
+  editHook?.(pending);
   pending = [];
+}
+let editHook = null;
+export const setEditHook = fn => { editHook = fn; };
+// Blocos vindos de outro jogador: não repassa para a rede e vale também para pedaços ainda não carregados.
+export function applyRemote(list) {
+  for (const [x, y, z, b] of list) {
+    const cx = Math.floor(x / CS), cz = Math.floor(z / CS), c = chunks.get(cx + ',' + cz);
+    if (c?.blocks) c.blocks[vox(x - cx * CS, y, z - cz * CS)] = b;
+    storage.record(x, y, z, b);
+  }
+  worker.postMessage({ t: 'edit', list });
 }
 function dropColumn(x, y, z) {
   const b = get(x, y, z);

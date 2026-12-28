@@ -7,8 +7,10 @@ import { itemModel } from '../models/items.js';
 import { splash } from '../render/effects.js';
 import { Sfx } from '../shared/audio.js';
 import { SPAWN_WEIGHTS, POWERS, ITEMS, isEdible } from '../shared/data.js';
+import { itemKey, pos } from '../net/protocol.js';
 import { HOME, GROUND } from '../world/worldgen.js';
-import { rand, pick } from '../shared/math.js';
+import { rand, pick, lerp } from '../shared/math.js';
+import { net } from '../net/bus.js';
 
 export const items = [];
 // facho de luz que mostra de longe onde há um kit
@@ -16,8 +18,14 @@ const beamGeo = new THREE.CylinderGeometry(.07, .12, 9, 12, 1, true);
 const beacon = color => { const b = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .17, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); b.position.y = 4.5; return b; };
 const FLOATS = new Set(['graveto', 'maca', 'cenoura', 'folhas', 'tabuas', 'tronco', 'palha', 'petisco', 'racao']);
 
+let nextId = 1;
+// Na sala, só o dono cria itens: o convidado pede, e o item volta para ele na próxima lista. Por isso aqui pode voltar null.
 export function spawnItem(key, x, y, z, extra) {
-  const it = { key, n: 1, x, y, z, vx: 0, vy: 0, vz: 0, rest: false, floating: false, byPlayer: false, ignoreUntil: 0, pickDelay: 0, phase: Math.random() * 6, ...extra };
+  if (net.guest) { net.send({ t: 'drop', key, x, y, z, n: extra?.n, vx: extra?.vx, vy: extra?.vy, vz: extra?.vz, pd: extra?.pickDelay, thrown: !!extra?.byPlayer }); return null; }
+  return addEntity(key, x, y, z, extra);
+}
+function addEntity(key, x, y, z, extra) {
+  const it = { id: nextId++, key, n: 1, x, y, z, vx: 0, vy: 0, vz: 0, rest: false, floating: false, byPlayer: false, ignoreUntil: 0, pickDelay: 0, phase: Math.random() * 6, ...extra };
   it.mesh = itemModel(key);
   if (ITEMS[key]?.power) it.mesh.add(beacon(POWERS[ITEMS[key].power].color));
   scene.add(it.mesh);
@@ -53,30 +61,49 @@ export function seedItems(firstKit) {
 }
 let foodT = 1, coinT = 1, kitT = 6;
 const isKit = it => !!ITEMS[it.key]?.power;
-export function updateItems(dt, time, player) {
+// Convidado: recebe a lista completa do dono e acerta a local por id.
+export function syncItems(list) {
+  if (!Array.isArray(list) || list.length > 400) return;
+  const seen = new Set();
+  for (const [id, key, x, y, z, fl, n] of list) {
+    if (!itemKey(key) || !pos({ x, y, z })) continue;
+    seen.add(id);
+    let it = items.find(i => i.id === id);
+    if (!it) { it = addEntity(key, x, y, z, { id, n: n | 0 || 1 }); }
+    Object.assign(it, { tx: x, ty: y, tz: z, rest: !!(fl & 1), floating: !!(fl & 2), pickDelay: fl & 4 ? 1 : 0 });
+  }
+  for (const it of [...items]) if (!seen.has(it.id)) removeItemEntity(it);
+}
+function show(it, dt, time) {
+  it.mesh.position.set(it.x, it.y + .16 + (it.floating ? Math.sin(time * 1.8 + it.phase) * .03 : it.rest ? Math.sin(time * 2 + it.phase) * .025 : 0), it.z);
+  if (it.key === 'coin' || isKit(it) || !it.rest) it.mesh.rotation.y += dt * (it.rest ? 1.6 : 9);
+}
+export function updateItems(dt, time, me) {
+  if (net.guest) { const k = 1 - Math.exp(-dt * 10); for (const it of items) { it.x = lerp(it.x, it.tx, k); it.y = lerp(it.y, it.ty, k); it.z = lerp(it.z, it.tz, k); show(it, dt, time); } return; }
+  // cada sorteio serve um jogador, e a contagem é só do que está perto dele
+  const all = [me, ...net.players.filter(e => e.tgt)], player = pick(all), near = items.filter(i => Math.hypot(i.x - player.x, i.z - player.z) < 60);
   if ((foodT -= dt) <= 0) {
-    const n = items.filter(i => isEdible(i.key)).length;
-    foodT = n < 6 ? 1 : rand(8, 14);
+    const n = near.filter(i => isEdible(i.key)).length;
+    foodT = n < 6 ? 1 : rand(8, 14) / all.length;
     if (n < 12) { const p = surfaceSpot(player.x, player.z, 8, 30); if (p) spawnItem(weightedFood(), p.x, p.y, p.z, { wild: true }); }
   }
   if ((coinT -= dt) <= 0) {
-    const n = items.filter(i => i.key === 'coin').length;
-    coinT = n < 4 ? 1 : rand(6, 11);
+    const n = near.filter(i => i.key === 'coin').length;
+    coinT = n < 4 ? 1 : rand(6, 11) / all.length;
     if (n < 8) { const p = surfaceSpot(player.x, player.z, 5, 28); if (p) spawnItem('coin', p.x, p.y, p.z, { wild: true }); }
   }
   if ((kitT -= dt) <= 0) {   // no máximo 2 por perto, longe o bastante para valer a caminhada
     kitT = rand(25, 45);
-    const p = items.filter(isKit).length < 2 && surfaceSpot(player.x, player.z, 16, 42);
+    const p = near.filter(isKit).length < 2 && surfaceSpot(player.x, player.z, 16, 42);
     if (p) spawnItem('kit_' + pick(Object.keys(POWERS)), p.x, p.y, p.z, { wild: true });
   }
   for (const it of [...items]) {
     it.pickDelay -= dt;
-    const far = Math.hypot(it.x - player.x, it.z - player.z);
+    const far = Math.min(...all.map(p => Math.hypot(it.x - p.x, it.z - p.z)));
     if (it.y < -5 || far > (it.wild ? 60 : 140)) { removeItemEntity(it); continue; }
     if (!World.loaded(it.x, it.z)) continue;
     step(it, dt);
-    it.mesh.position.set(it.x, it.y + .16 + (it.floating ? Math.sin(time * 1.8 + it.phase) * .03 : it.rest ? Math.sin(time * 2 + it.phase) * .025 : 0), it.z);
-    if (it.key === 'coin' || isKit(it) || !it.rest) it.mesh.rotation.y += dt * (it.rest ? 1.6 : 9);
+    show(it, dt, time);
   }
 }
 function step(it, dt) {

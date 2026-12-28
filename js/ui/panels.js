@@ -12,11 +12,12 @@ import { simple } from '../render/materials.js';
 import { applyQuality, quality } from '../scene.js';
 import { buildPlayerModel, setProbes, model } from '../entities/player.js';
 import { dog, dogModel, setDogHeld } from '../entities/dog.js';
+import { net } from '../net/bus.js';
 import { achieve, refreshGoal } from '../goals.js';
 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let onClose = () => {}, held = null;
-export const modalOpen = () => !$('#inventory').hidden || !$('#wardrobe').hidden;
+export const modalOpen = () => !$('#inventory').hidden || !$('#wardrobe').hidden || !$('#rooms').hidden;
 
 // ---------- inventário ----------
 export function openInventory() { document.exitPointerLock?.(); $('#inventory').hidden = false; $('#lock').hidden = true; held = null; renderInventory(); }
@@ -109,7 +110,7 @@ function renderWardrobe() {
     }));
   });
 }
-export function closeModals() { $('#inventory').hidden = $('#wardrobe').hidden = $('#lock').hidden = true; cancelAnimationFrame(raf); onClose(); }
+export function closeModals() { $('#inventory').hidden = $('#wardrobe').hidden = $('#rooms').hidden = $('#lock').hidden = true; cancelAnimationFrame(raf); onClose(); }
 
 // ---------- configurações ----------
 function initSettings() {
@@ -123,7 +124,7 @@ function initSettings() {
 }
 export function initPanels(close) {
   onClose = close;
-  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { who = b.dataset.who; renderWardrobe(); }));
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { if (net.guest && b.dataset.who === 'dog') return toast(`Só o dono da sala pode vestir ${dogName()}.`, 'info', 2500); who = b.dataset.who; renderWardrobe(); }));
   $('#nameInput').addEventListener('change', e => { const v = e.target.value.trim().slice(0, 14); if (who === 'player') save.playerName = v; else if (v) save.dogName = v; refreshNames(); refreshGoal(); });
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModals));
   $('#btnInv').addEventListener('click', openInventory); $('#btnWardrobe').addEventListener('click', openWardrobe);

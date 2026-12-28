@@ -1,6 +1,7 @@
 // Estado salvo do jogador e relógio da simulação, compartilhados pelos módulos.
 import { CATALOG } from './data.js';
 import { GROUND, HOME } from '../world/worldgen.js';
+import { cleanCode } from '../net/protocol.js';
 
 const SAVE_KEY = 'cachocraft3d-save-v1';
 const DEFAULTS = {
@@ -21,7 +22,12 @@ function read() {
   } catch { return structuredClone(DEFAULTS); }
 }
 export const save = read();
-export function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); return true; } catch { return false; } }
+// Convidado (?sala=CÓDIGO): leva inventário e personagem, mas posição, hora e cachorro são do mundo do dono.
+// Os valores do próprio mundo ficam guardados aqui e voltam para o save sem alteração.
+export const ROOM = cleanCode(new URLSearchParams(location.search).get('sala'));
+const mine = ROOM ? structuredClone({ pos: save.pos, dayT: save.dayT, dogName: save.dogName, dogSkin: save.dogSkin, dogStats: save.dogStats, learned: save.learned }) : null;
+if (ROOM) Object.assign(save, { pos: null, dogStats: null });
+export function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(mine ? { ...save, ...mine } : save)); return true; } catch { return false; } }
 
 export const game = { time: 0 };
 export const SPAWN = { x: HOME.x + .5, y: GROUND, z: HOME.z + 2.5 };

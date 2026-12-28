@@ -37,6 +37,7 @@
       <div class="pill coins" title="Ossinhos (moeda do jogo)">🦴 <b id="coins">0</b></div>
       <button class="btn" id="btnInv">Inventário <kbd>E</kbd></button>
       <button class="btn" id="btnWardrobe">Guarda-roupa <kbd>C</kbd></button>
+      <button class="btn ghost" id="btnRoom" title="Jogar com amigos">👥</button>
       <button class="btn ghost" id="btnHelp" title="Como jogar">?</button>
       <button class="btn ghost" id="btnMute">🔊</button>
     </div>
@@ -80,6 +81,7 @@
       <h1 class="logo">Cacho<span>craft</span></h1>
       <p class="tag">Um mundo sem fim para quem ama cachorro. Explore, nade no lago, construa e cuide de <b data-dogname>Paçoca</b>.</p>
       <button class="btn big" id="btnPlay">Clique para jogar</button>
+      <button class="btn big ghost" id="btnRoom2">👥 Jogar com amigos</button>
       <div class="help-grid">
         <div>
           <h3>Controles</h3>
@@ -141,6 +143,52 @@
           <div id="recipes"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="rooms" hidden>
+    <div class="modal-card room-card" role="dialog" aria-labelledby="roomTitle">
+      <header>
+        <h2 id="roomTitle">Jogar com amigos</h2>
+        <button class="x" data-close aria-label="Fechar">×</button>
+      </header>
+      <div id="roomNew" class="room-cols">
+        <section>
+          <h3>Criar uma sala</h3>
+          <p>Seus amigos entram no <b>seu</b> mundo. Até 4 pessoas.</p>
+          <label class="rename">Senha (opcional)<input id="roomPw" maxlength="30" autocomplete="off"></label>
+          <button class="btn" id="roomCreate">Criar sala</button>
+        </section>
+        <section>
+          <h3>Entrar numa sala</h3>
+          <p>Digite o código que seu amigo mandou.</p>
+          <form id="roomJoin"><label class="rename">Código<input id="roomIn" maxlength="8" autocomplete="off" placeholder="K7P2QX"></label><button class="btn">Entrar</button></form>
+        </section>
+        <p id="roomErr" class="bad" role="alert"></p>
+      </div>
+      <div id="roomOn" hidden>
+        <p>Código da sala: <b id="roomCode" class="code"></b></p>
+        <div class="row"><input id="roomLink" readonly aria-label="Link da sala"><button class="btn" id="roomCopy">Copiar link</button></div>
+        <p id="roomPwInfo" class="hint"></p>
+        <h3>Na sala</h3>
+        <ul id="roomList"></ul>
+        <button class="btn ghost" id="roomLeave">Fechar a sala</button>
+      </div>
+      <p class="hint">A conexão é direta entre os navegadores, e quem está na sala pode descobrir o endereço IP dos outros. Convide só quem você conhece. A sala dura enquanto o dono estiver com o jogo aberto.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="join" hidden>
+    <div class="lock-card join-card">
+      <h1 class="logo">Cacho<span>craft</span></h1>
+      <p class="tag">Convite para a sala <b id="joinCode" class="code"></b></p>
+      <form id="joinForm">
+        <label class="rename">Seu nome<input id="joinName" maxlength="14" autocomplete="off"></label>
+        <label class="rename" id="joinPwRow" hidden>Senha da sala<input id="joinPw" type="password" maxlength="30" autocomplete="off"></label>
+        <button class="btn big" id="joinGo">Entrar na sala</button>
+      </form>
+      <p id="joinMsg" role="status"></p>
+      <button class="btn ghost" id="joinHome">Ir para o meu mundo</button>
     </div>
   </div>
 
